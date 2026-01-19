@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Realizar Pago</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">BancoUPQ</div>
+        <a href="{{ url_for('dashboard') }}" style="color: white; font-size: 14px;">Cancelar</a>
+    </nav>
+    
+    <div class="main-container" style="max-width: 700px;">
+        <div class="page-header">
+            <h1 class="page-title" style="font-weight: bold; color: var(--bbva-dark-blue);">Operaciones</h1>
+        </div>
+        
+        <div class="bbva-card">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            {% if tarjetas %}
+                <form method="POST" id="paymentForm">
+                    <div class="form-group">
+                        <label class="form-label" style="font-size: 16px; margin-bottom: 15px;">Selecciona la tarjeta de origen</label>
+                        {% for tarjeta in tarjetas %}
+                            <input type="radio" id="card{{ tarjeta.tarjeta_id }}" name="tarjeta_id" value="{{ tarjeta.tarjeta_id }}" style="display: none;" required>
+                            <label for="card{{ tarjeta.tarjeta_id }}" style="display: block;">
+                                <div class="selection-card">
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <div>
+                                            <div style="font-weight: bold; color: var(--bbva-dark-blue);">{{ tarjeta.alias_tarjeta }}</div>
+                                            <div style="color: var(--text-secondary); font-family: monospace;">{{ tarjeta.numero_oculto }}</div>
+                                        </div>
+                                        <div style="font-size: 18px; font-weight: bold; color: var(--bbva-blue);">
+                                            ${{ "%.2f"|format(tarjeta.saldo) }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </label>
+                        {% endfor %}
+                    </div>
+                    
+                    <div style="border-top: 1px solid var(--border-color); margin: 30px 0;"></div>
+                    
+                    <div class="form-group">
+                        <label for="monto" class="form-label">Importe a pagar</label>
+                        <div style="position: relative;">
+                            <span style="position: absolute; left: 15px; top: 12px; color: var(--text-secondary);">$</span>
+                            <input type="number" id="monto" name="monto" class="form-control" style="padding-left: 30px; font-weight: bold; font-size: 18px;" step="0.01" min="0.01" max="50000" placeholder="0.00" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="cvv" class="form-label">CVV (Código de seguridad)</label>
+                        <input type="password" id="cvv" name="cvv" class="form-control" placeholder="***" maxlength="3" pattern="[0-9]{3}" style="width: 100px; text-align: center;" required>
+                    </div>
+                    
+                    <div style="margin-top: 30px;">
+                        <button type="submit" class="btn btn-primary">Confirmar operación</button>
+                    </div>
+                </form>
+            {% else %}
+                <div style="text-align: center; padding: 30px;">
+                    <p>No tienes tarjetas operativas.</p>
+                    <a href="{{ url_for('add_card') }}" class="btn btn-primary" style="margin-top: 20px;">Contratar tarjeta</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('cvv').addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+        document.getElementById('paymentForm').addEventListener('submit', function(e) {
+            const monto = document.getElementById('monto').value;
+            if (!confirm(`¿Confirmar pago por importe de $${parseFloat(monto).toFixed(2)}?`)) {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>

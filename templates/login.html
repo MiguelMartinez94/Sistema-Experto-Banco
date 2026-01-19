@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso Clientes</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div class="page-header" style="text-align: center;">
+                <h1 class="page-title" style="color: var(--bbva-blue); font-weight: bold;">BancoUPQ</h1>
+                <p style="margin-top: 10px; color: var(--text-secondary);">Hola de nuevo</p>
+            </div>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <form method="POST">
+                <div class="form-group">
+                    <label for="email" class="form-label">Usuario o Email</label>
+                    <input type="email" id="email" name="email" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password" class="form-label">Contraseña</label>
+                    <input type="password" id="password" name="password" class="form-control" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Entrar</button>
+            </form>
+            
+            <div style="text-align: center; margin-top: 24px;">
+                <p style="font-size: 14px; color: var(--text-secondary);">
+                    ¿No eres cliente? <a href="{{ url_for('register') }}" style="font-weight: bold;">Hazte cliente</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Posición Global</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">BancoUPQ</div>
+        <div class="navbar-user">
+            <span>Hola, {{ session.nombre }}</span>
+            <a href="{{ url_for('logout') }}" class="btn-logout">Salir</a>
+        </div>
+    </nav>
+    
+    <div class="main-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="dashboard-summary">
+            <p style="font-size: 14px; opacity: 0.8; text-transform: uppercase;">Saldo Total Disponible</p>
+            <div class="dashboard-amount">${{ "%.2f"|format(saldo_total) }}</div>
+            <p style="font-size: 14px;">MXN</p>
+        </div>
+        
+        <div class="dashboard-actions">
+            <a href="{{ url_for('make_payment') }}" class="btn btn-primary">Realizar Transferencia</a>
+            <a href="{{ url_for('add_card') }}" class="btn btn-secondary">Contratar Tarjeta</a>
+        </div>
+        
+        <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 class="page-title" style="font-size: 22px; font-weight: bold;">Mis Productos</h2>
+        </div>
+        
+        {% if tarjetas %}
+            <div class="cards-grid">
+                {% for tarjeta in tarjetas %}
+                    <div class="credit-card-item">
+                        <div class="card-top">
+                            <span class="card-alias">{{ tarjeta.alias_tarjeta }}</span>
+                            <span class="status-badge">{{ tarjeta.estatus }}</span>
+                        </div>
+                        <div class="card-number-display">{{ tarjeta.numero_oculto }}</div>
+                        <div class="card-bottom">
+                            <div>
+                                <div class="card-balance-label">Saldo</div>
+                                <div class="card-balance-value">${{ "%.2f"|format(tarjeta.saldo) }}</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div class="card-balance-label">Vence</div>
+                                <div style="font-size: 14px;">{{ tarjeta.fecha_expiracion.strftime('%m/%y') }}</div>
+                            </div>
+                        </div>
+                        {% if not tarjeta.verificada %}
+                            <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; border-radius: 12px;">
+                                <span style="background: var(--error); padding: 5px 10px; border-radius: 4px; font-size: 12px;">No verificada</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="bbva-card" style="text-align: center; padding: 50px;">
+                <p style="color: var(--text-secondary); margin-bottom: 20px;">No tienes tarjetas contratadas.</p>
+                <a href="{{ url_for('add_card') }}" style="color: var(--bbva-blue); font-weight: bold;">Solicitar tarjeta ahora</a>
+            </div>
+        {% endif %}
+        
+        <div style="text-align: center; margin-top: 40px;">
+            <a href="{{ url_for('transaction_history') }}" style="color: var(--bbva-blue); font-weight: bold; border-bottom: 2px solid var(--bbva-blue); padding-bottom: 2px;">Ver movimientos recientes</a>
+        </div>
+    </div>
+</body>
+</html>

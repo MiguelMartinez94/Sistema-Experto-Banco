@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Cliente</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div class="page-header" style="text-align: center;">
+                <h1 class="page-title" style="color: var(--bbva-blue); font-weight: bold;">BancoUPQ</h1>
+                <p style="margin-top: 10px; color: var(--text-secondary);">Crear acceso digital</p>
+            </div>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <form method="POST">
+                <div class="form-group">
+                    <label for="nombre" class="form-label">Nombre y Apellidos</label>
+                    <input type="text" id="nombre" name="nombre" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email" class="form-label">Correo Electrónico</label>
+                    <input type="email" id="email" name="email" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password" class="form-label">Contraseña de acceso</label>
+                    <input type="password" id="password" name="password" class="form-control" required minlength="6">
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Crear cuenta</button>
+            </form>
+            
+            <div style="text-align: center; margin-top: 24px;">
+                <p style="font-size: 14px; color: var(--text-secondary);">
+                    ¿Ya tienes cuenta? <a href="{{ url_for('login') }}" style="font-weight: bold;">Acceder</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
