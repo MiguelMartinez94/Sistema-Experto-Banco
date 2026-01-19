@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprobante de Operación</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <style>
+        .ticket-container {
+            max-width: 450px;
+            margin: 40px auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .ticket-header {
+            background-color: var(--bbva-dark-blue);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .ticket-body {
+            padding: 30px;
+        }
+        .ticket-amount-box {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .ticket-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            border-bottom: 1px dashed #eee;
+            padding-bottom: 10px;
+        }
+        .ticket-row:last-child {
+            border-bottom: none;
+        }
+        .ticket-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        .ticket-value {
+            font-weight: bold;
+            color: var(--text-primary);
+            font-size: 14px;
+            text-align: right;
+        }
+        .print-btn-container {
+            padding: 20px;
+            background: #f9f9f9;
+            text-align: center;
+            border-top: 1px solid #eee;
+        }
+        @media print {
+            body { background: white; }
+            .navbar, .print-btn-container, .btn-secondary { display: none !important; }
+            .ticket-container { box-shadow: none; margin: 0; width: 100%; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">BancoUPQ</div>
+        <a href="{{ url_for('transaction_history') }}" style="color: white; font-size: 14px;">Cerrar</a>
+    </nav>
+    
+    <div class="main-container">
+        <div class="ticket-container">
+            <div class="ticket-header">
+                <div style="font-size: 24px; font-weight: bold; margin-bottom: 5px;">BancoUPQ</div>
+                <div style="font-size: 14px; opacity: 0.8;">Comprobante Digital</div>
+            </div>
+            
+            <div class="ticket-body">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    {% if transaccion.estado == 'autorizado' %}
+                        <div style="color: var(--success); font-size: 40px;">✓</div>
+                        <div style="color: var(--success); font-weight: bold;">Operación Exitosa</div>
+                    {% else %}
+                        <div style="color: var(--error); font-size: 40px;">✕</div>
+                        <div style="color: var(--error); font-weight: bold;">Operación Rechazada</div>
+                    {% endif %}
+                </div>
+                
+                <div class="ticket-amount-box">
+                    <div style="font-size: 14px; color: var(--text-secondary);">Importe</div>
+                    <div style="font-size: 36px; font-weight: bold; color: var(--bbva-dark-blue);">
+                        ${{ "%.2f"|format(transaccion.monto) }}
+                    </div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">MXN</div>
+                </div>
+                
+                <div class="ticket-row">
+                    <span class="ticket-label">Fecha y Hora</span>
+                    <span class="ticket-value">{{ transaccion.fecha.strftime('%d/%m/%Y %H:%M:%S') }}</span>
+                </div>
+                
+                <div class="ticket-row">
+                    <span class="ticket-label">RFC Cliente</span>
+                    <span class="ticket-value">{{ transaccion.usuario_id }}</span>
+                </div>
+
+                <div class="ticket-row">
+                    <span class="ticket-label">Tarjeta</span>
+                    <span class="ticket-value">
+                        <div>{{ transaccion.alias_tarjeta }}</div>
+                        <div style="font-size: 12px; font-family: monospace;">{{ transaccion.numero_oculto }}</div>
+                    </span>
+                </div>
+                
+                <div class="ticket-row">
+                    <span class="ticket-label">Referencia</span>
+                    <span class="ticket-value">REF-{{ transaccion.transaccion_id }}-B</span>
+                </div>
+                
+                <div class="ticket-row">
+                    <span class="ticket-label">Estado</span>
+                    <span class="ticket-value" style="text-transform: uppercase;">{{ transaccion.estado }}</span>
+                </div>
+                
+                <div class="ticket-row">
+                    <span class="ticket-label">Detalle</span>
+                    <span class="ticket-value">{{ transaccion.detalle_resultado }}</span>
+                </div>
+            </div>
+            
+            <div class="print-btn-container">
+                <button onclick="window.print()" class="btn btn-primary" style="margin-bottom: 10px;">Imprimir Comprobante</button>
+                <a href="{{ url_for('transaction_history') }}" class="btn btn-secondary">Volver</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

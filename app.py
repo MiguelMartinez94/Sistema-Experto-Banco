@@ -23,13 +23,13 @@ def validar_pago(tarjeta_id, cvv_input, monto):
     cursor.close()
     
     if not tarjeta:
-        return False, "Tarjeta no encontrada", "Error"
+        return False, "Tarjeta no encontrada"
     
     if not tarjeta['verificada']:
-        return False, "Tarjeta no verificada" 
+        return False, "Tarjeta no verificada"
     
     if tarjeta['fecha_expiracion'] < date.today():
-        return False, "Tarjeta expirada" 
+        return False, "Tarjeta expirada"
     
     cvv_hash = hashlib.sha256(cvv_input.encode()).hexdigest()
     if cvv_hash != tarjeta['cvv_hash']:
@@ -40,7 +40,7 @@ def validar_pago(tarjeta_id, cvv_input, monto):
         )
         mysql.connection.commit()
         cursor.close()
-        return False, "CVV incorrecto" 
+        return False, "CVV incorrecto"
     
     if tarjeta['intentos_fallidos'] >= 3:
         cursor = mysql.connection.cursor()
@@ -50,21 +50,21 @@ def validar_pago(tarjeta_id, cvv_input, monto):
         )
         mysql.connection.commit()
         cursor.close()
-        return False, "Tarjeta bloqueada por intentos excedidos" 
+        return False, "Tarjeta bloqueada por intentos excedidos"
     
     if tarjeta['saldo'] < Decimal(monto):
-        return False, "Fondos insuficientes" 
+        return False, "Fondos insuficientes"
     
     if tarjeta['estatus'] == 'bloqueada':
-        return False, "Tarjeta bloqueada" 
+        return False, "Tarjeta bloqueada"
     
     if Decimal(monto) < Decimal('0.01'):
-        return False, "Monto inválido" 
+        return False, "Monto inválido"
     
     if Decimal(monto) > Decimal('50000.00'):
-        return False, "Monto excede límite máximo (50,000)" 
+        return False, "Monto excede límite máximo (50,000)"
     
-    return True, "Pago autorizado" 
+    return True, "Pago autorizado"
 
 @app.route('/')
 def index():
@@ -84,7 +84,7 @@ def login():
         cursor.close()
         
         if usuario and check_password_hash(usuario['password_hash'], password):
-            session['usuario_id'] = usuario['usuario_id']
+            session['usuario_id'] = usuario['rfc']
             session['nombre'] = usuario['nombre_completo']
             flash('Inicio de sesión exitoso', 'success')
             return redirect(url_for('dashboard'))
@@ -96,6 +96,7 @@ def login():
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
+        rfc = request.form['rfc']
         email = request.form['email']
         password = request.form['password']
         nombre = request.form['nombre']
@@ -105,8 +106,8 @@ def register():
         try:
             password_hash = generate_password_hash(password)
             cursor.execute(
-                "INSERT INTO Usuario (email, password_hash, nombre_completo) VALUES (%s, %s, %s)",
-                (email, password_hash, nombre)
+                "INSERT INTO Usuario (rfc, email, password_hash, nombre_completo) VALUES (%s, %s, %s, %s)",
+                (rfc, email, password_hash, nombre)
             )
             mysql.connection.commit()
             cursor.close()
@@ -114,7 +115,7 @@ def register():
             return redirect(url_for('login'))
         except Exception as e:
             cursor.close()
-            flash('El email ya está registrado', 'error')
+            flash('El RFC o email ya está registrado', 'error')
     
     return render_template('register.html')
 
@@ -204,7 +205,7 @@ def make_payment():
         monto = request.form['monto']
         cvv_input = request.form['cvv']
         
-        autorizado, mensaje, regla = validar_pago(tarjeta_id, cvv_input, monto)
+        autorizado, mensaje = validar_pago(tarjeta_id, cvv_input, monto)
         
         if autorizado:
             cursor.execute(
@@ -216,16 +217,19 @@ def make_payment():
             cursor.execute(
                 """INSERT INTO Transaccion (tarjeta_id, monto, estado, detalle_resultado) 
                 VALUES (%s, %s, %s, %s)""",
-                (tarjeta_id, monto, 'autorizado', f'{mensaje} ({regla})')
+                (tarjeta_id, monto, 'autorizado', mensaje)
             )
             mysql.connection.commit()
             
+            transaccion_id = cursor.lastrowid 
+            
             flash(f'Pago de ${monto} realizado exitosamente', 'success')
+            return redirect(url_for('ticket', id_transaccion=transaccion_id))
         else:
             cursor.execute(
                 """INSERT INTO Transaccion (tarjeta_id, monto, estado, detalle_resultado) 
                 VALUES (%s, %s, %s, %s)""",
-                (tarjeta_id, monto, 'rechazado', f'{mensaje} ({regla})')
+                (tarjeta_id, monto, 'rechazado', mensaje)
             )
             mysql.connection.commit()
             
@@ -257,6 +261,29 @@ def transaction_history():
     cursor.close()
     
     return render_template('transaction_history.html', transacciones=transacciones)
+
+@app.route('/ticket/<int:id_transaccion>')
+def ticket(id_transaccion):
+    if 'usuario_id' not in session:
+        return redirect(url_for('login'))
+    
+    cursor = mysql.connection.cursor(MySQLdb.cursors.DictCursor)
+    
+    cursor.execute(
+        """SELECT t.*, tar.alias_tarjeta, tar.numero_oculto, tar.usuario_id
+        FROM Transaccion t
+        JOIN Tarjeta tar ON t.tarjeta_id = tar.tarjeta_id
+        WHERE t.transaccion_id = %s AND tar.usuario_id = %s""",
+        (id_transaccion, session['usuario_id'])
+    )
+    transaccion = cursor.fetchone()
+    cursor.close()
+    
+    if not transaccion:
+        flash('Ticket no encontrado o acceso no autorizado', 'error')
+        return redirect(url_for('transaction_history'))
+    
+    return render_template('ticket.html', transaccion=transaccion)
 
 if __name__ == '__main__':
     app.run(debug=True)

@@ -27,6 +27,12 @@
                     <label for="nombre" class="form-label">Nombre y Apellidos</label>
                     <input type="text" id="nombre" name="nombre" class="form-control" required>
                 </div>
+
+                <div class="form-group">
+                    <label for="rfc" class="form-label">RFC (Registro Federal de Contribuyentes)</label>
+                    <input type="text" id="rfc" name="rfc" class="form-control" placeholder="AAAA000000XXX" required minlength="10" maxlength="13" style="text-transform: uppercase;">
+                    <small style="color: var(--text-secondary); font-size: 12px;">Se usará como tu identificador principal</small>
+                </div>
                 
                 <div class="form-group">
                     <label for="email" class="form-label">Correo Electrónico</label>
@@ -48,5 +54,12 @@
             </div>
         </div>
     </div>
+
+    <script>
+        // Convertir RFC a mayúsculas automáticamente mientras se escribe
+        document.getElementById('rfc').addEventListener('input', function(e) {
+            this.value = this.value.toUpperCase();
+        });
+    </script>
 </body>
 </html>

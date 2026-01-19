@@ -8,7 +8,7 @@
 </head>
 <body>
     <nav class="navbar">
-        <div class="navbar-brand">BancoUPQ</div>
+        <div class="navbar-brand">BBVA</div>
         <div class="navbar-user">
             <a href="{{ url_for('dashboard') }}" style="color: white; font-size: 14px;">Volver</a>
         </div>
@@ -37,21 +37,28 @@
                 <div>
                     {% for trans in transacciones %}
                         <div class="history-table-row">
-                            <div style="display: flex; align-items: center; gap: 15px;">
-                                <div style="background: {{ '#E8F4FD' if trans.estado == 'autorizado' else '#FDE8E8' }}; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                            <div style="display: flex; align-items: center; gap: 15px; flex: 1;">
+                                <div style="background: {{ '#E8F4FD' if trans.estado == 'autorizado' else '#FDE8E8' }}; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                                     <span style="font-size: 20px;">{{ '✓' if trans.estado == 'autorizado' else '✕' }}</span>
                                 </div>
                                 <div>
                                     <div style="font-weight: bold; color: var(--bbva-dark-blue);">{{ trans.alias_tarjeta }}</div>
-                                    <div style="font-size: 13px; color: var(--text-secondary);">{{ trans.fecha.strftime('%d/%m/%Y') }}</div>
+                                    <div style="font-size: 13px; color: var(--text-secondary);">{{ trans.fecha.strftime('%d/%m/%Y') }} • {{ trans.detalle_resultado }}</div>
                                 </div>
                             </div>
-                            <div class="history-amount {{ 'amount-negative' if trans.estado == 'autorizado' else 'amount-positive' }}">
-                                {% if trans.estado == 'autorizado' %}
-                                    - ${{ "%.2f"|format(trans.monto) }}
-                                {% else %}
-                                    ${{ "%.2f"|format(trans.monto) }}
-                                {% endif %}
+                            
+                            <div style="display: flex; align-items: center; gap: 20px;">
+                                <div class="history-amount {{ 'amount-negative' if trans.estado == 'autorizado' else 'amount-positive' }}">
+                                    {% if trans.estado == 'autorizado' %}
+                                        - ${{ "%.2f"|format(trans.monto) }}
+                                    {% else %}
+                                        ${{ "%.2f"|format(trans.monto) }}
+                                    {% endif %}
+                                </div>
+                                
+                                <a href="{{ url_for('ticket', id_transaccion=trans.transaccion_id) }}" style="color: var(--bbva-light-blue); font-size: 14px; text-decoration: underline;">
+                                    Ver Ticket
+                                </a>
                             </div>
                         </div>
                     {% endfor %}
